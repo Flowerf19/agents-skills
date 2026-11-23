@@ -1,0 +1,45 @@
+{
+  "settings": {
+    "boundaries/elements": [
+      { "type": "app", "pattern": "src/app/*" },
+      { "type": "feature", "pattern": "src/features/*", "capture": ["featureName"] },
+      { "type": "shared", "pattern": "src/shared/*" }
+    ]
+  },
+  "rules": {
+    "no-restricted-imports": [
+      "error",
+      {
+        "patterns": [
+          {
+            "group": [
+              "../features/*/*",
+              "../../features/*/*",
+              "@/features/*/*",
+              "src/features/*/*"
+            ],
+            "message": "Deep cross-feature import is banned. Root cause: reaching into another feature's internal files couples unrelated modules and breaks refactoring boundaries. Fix: import only from the feature's public entrypoint (e.g. '@/features/<name>') or promote genuinely shared contracts into 'src/shared/'."
+          }
+        ]
+      }
+    ],
+    "boundaries/element-types": [
+      "error",
+      {
+        "default": "disallow",
+        "message": "Cross-boundary import is banned (${file.type} cannot import ${dependency.type}). Root cause: unchecked feature-to-feature or shared-to-feature dependencies create cycles and break clean cutovers. Fix: keep 'shared' independent of 'feature', compose features in 'app', or expose an explicit public contract.",
+        "rules": [
+          { "from": "app", "allow": ["feature", "shared"] },
+          {
+            "from": "feature",
+            "allow": [
+              "shared",
+              ["feature", { "featureName": "${from.featureName}" }]
+            ]
+          },
+          { "from": "shared", "allow": ["shared"] }
+        ]
+      }
+    ]
+  }
+}

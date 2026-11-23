@@ -1,48 +1,43 @@
 ---
 name: debug-investigator
-description: Find why a failure happens before proposing a fix. Use when the user asks to diagnose or debug a bug, failing test, build error, slow behavior, or unexpected result, or when an approved fix needs investigation. Diagnosis alone does not give permission to edit code.
-argument-hint: Symptom, failed test, error, logs, or reproduction steps.
+description: Investigates why a failure happens, isolates the confirmed root cause, and captures a reusable reproduction artifact. Use when asked to diagnose or debug a bug, failing test, build error, slow behavior, or unexpected result. Do not use to edit production code without separate approval.
+license: MIT
 ---
 
 # Debug investigator
 
-Explain what failed, why it failed, and where the smallest fix belongs.
+Find the confirmed root cause, save a reusable reproduction artifact, and identify the smallest valid fix.
 
-Keep the repository unchanged for diagnosis-only requests. Use existing tests, read-only inspection, or isolated temporary checks. Do not change production data or expose secrets. Add a tracked reproduction test only when the task allows it. An approved end-to-end fix can continue to coding after the cause is confirmed.
+**Read-only lock:** Keep the repository unchanged for diagnosis-only requests. Verify zero working-tree delta with [check-readonly.sh](../scripts/checks/check-readonly.sh). Use read-only inspection, existing tests, or isolated `/tmp` checks. Never touch production data or expose secrets. Diagnosis never grants edit permission.
 
-## Step 1: Capture the failure
+## Step 1: Capture Failure & Reproduction Artifact
 
-1. Record expected and actual behavior, inputs, errors, and environment.
-2. Try the smallest reproduction. State whether the failure was reproduced.
-3. Check current behavior against accepted requirements. Do not assume a mocked flow or old document describes the real failure.
+1. Record expected vs actual behavior, inputs, error output, and environment.
+2. Build the smallest reliable reproduction and save a **Reproduction Artifact** (failing command/script, log, trace, or capture in `/tmp` or the task artifacts dir). State whether it reproduced.
+3. Check live code against accepted requirements; never trust mocks or stale docs as proof of the real bug.
 
-## Step 2: Trace the cause
+## Step 2: Trace the Cause
 
-1. Follow data and calls through the affected modules to the returned result.
-2. Find the first point where behavior differs from the requirement.
-3. Compare recent changes and a working flow when useful. Do not copy unrelated business rules from it.
-4. For async or stored state, inspect relevant event order, cancellation, concurrent updates, restart, and logs. A success response alone does not prove the operation finished.
+1. Follow data and calls through real modules from entrypoint to returned result.
+2. Locate the first point where behavior diverges from accepted requirements.
+3. Compare recent commits or a working sibling flow when useful without copying unrelated business rules.
+4. For async or stored state, inspect event ordering, cancellation, locks, retries, and logs; an HTTP 200 or green mock does not prove completion.
 
-## Step 3: Test an explanation
+## Step 3: Test Hypotheses
 
-1. State a possible cause and the observation that would disprove it.
-2. Run the smallest check that separates it from other possible causes.
-3. Record what the result confirms or rules out.
-4. Revise the explanation when evidence contradicts it. Do not make random edits or label a guess as confirmed.
+1. State a falsifiable hypothesis and what would disprove it.
+2. Run the smallest isolated check separating competing causes.
+3. Record what was confirmed or ruled out; never make blind edits or label guesses as confirmed.
+4. For intermittent failures, collect evidence at the failure point instead of adding sleeps, retries, or larger timeouts. If evidence stalls, stop and report missing access or telemetry.
 
-For intermittent failures, collect evidence where the failure occurs. Do not replace diagnosis with blanket retries or larger timeouts.
+## Step 4: Return Diagnosis & Handoff
 
-If checks stop producing useful evidence, stop the investigation. Report what was ruled out and which observation or access is missing. Do not declare the design wrong after an arbitrary number of attempts.
+Lead with the confirmed root cause, then report:
 
-## Step 4: Return the diagnosis
+- **Reproduction Artifact:** exact path and command for `thoughtful-coder` to reuse as "before" proof in [templates/verification-artifacts.md](../templates/verification-artifacts.md).
+- **Evidence:** `path:line`, logs, traces, and ruled-out explanations (unconfirmed theories separately).
+- **Fix scope:** affected callers/data, smallest clean fix location, and required regression + live checks.
+- **Tier 1 Guardrail Candidate:** if caused by a recurring mechanical agent error, recommend a Tier 1 lint rule or hard-ban with 3-part diagnostic ([lint-rules/README.md](../lint-rules/README.md)).
+- **Approval status:** whether implementation is approved.
 
-Report in plain language, following the "Plain writing" section in AGENTS.md. Lead with the cause in plain words. Then give the evidence:
-
-- Expected and actual behavior, with reproduction steps when available.
-- Confirmed cause and evidence: file locations, logs, or check results.
-- Unconfirmed explanations separately.
-- Affected callers or data, and the smallest place to fix the problem.
-- A regression check and any broader checks the fix will need.
-- Whether implementation is approved.
-
-Stop after the diagnosis unless coding is approved.
+Stop after diagnosis unless coding is approved.

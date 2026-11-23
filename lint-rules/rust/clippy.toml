@@ -1,0 +1,12 @@
+too-many-lines-threshold = 100
+
+disallowed-methods = [
+  { path = "std::thread::sleep", reason = "std::thread::sleep is banned in product and test code. Root cause: blocking sleeps stall threads and mask race conditions. Fix: synchronize on a channel, Condvar, barrier, or deterministic test clock instead." },
+  { path = "tokio::time::sleep", reason = "Direct tokio::time::sleep is banned in product logic. Root cause: ad-hoc delays hide async ordering bugs and create flaky tests. Fix: await the real notification, stream event, or an injected timer primitive." },
+  { path = "std::process::exit", reason = "std::process::exit is banned outside the top-level CLI entrypoint. Root cause: immediate process termination skips Drop destructors, flushes, and cleanup. Fix: return Result/ExitCode up to main()." },
+]
+
+disallowed-types = [
+  { path = "std::collections::LinkedList", reason = "std::collections::LinkedList is banned. Root cause: pointer-chasing allocations hurt cache locality and rarely outperform contiguous structures. Fix: use Vec or VecDeque." },
+  { path = "std::sync::Mutex", reason = "Direct std::sync::Mutex is discouraged in async/shared services where lock poisoning or blocking across await points causes hangs. Root cause: poisoned locks and blocking mutex guards stall executors. Fix: use an approved concurrency primitive or message-passing channel for this crate." },
+]

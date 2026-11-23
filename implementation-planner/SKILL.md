@@ -1,64 +1,41 @@
 ---
 name: implementation-planner
-description: Compare designs and plan code changes using the current project. Use when the user asks to plan a feature, choose an architecture, turn a spec into tasks, or plan a complex approved change. Planning does not give permission to implement.
-argument-hint: Feature, design question, bug report, or existing plan.
+description: Compares designs and plans code changes with Tier 1 guardrails and Tier 2 verification artifacts. Use when asked to plan a feature, choose an architecture, turn a spec into tasks, or plan a complex approved change. Do not use to edit code or execute implementation.
+license: MIT
 ---
 
 # Implementation planner
 
-Recommend a design or produce a plan another developer can follow.
+Compare designs and write an executable plan grounded in live code, Tier 1 guardrails, and Tier 2 verification proof.
 
-Plan only. Do not edit code, tests, configuration, dependencies, or unrelated guidance. For a discussion, answer in the conversation. Write a plan file only when requested or needed for an approved implementation.
+**Read-only lock:** Never edit code, tests, config, or dependencies. Verify zero working-tree delta with [check-readonly.sh](../scripts/checks/check-readonly.sh) during analysis. Write a plan file only when requested or needed for approved work. Planning never grants edit permission.
 
-## Step 1: Frame the change
+## Step 1: Frame the Change
 
-1. State the goal, required behavior, constraints, and work outside the scope.
-2. Follow the affected flow from its starting point to its caller. Find the modules that create and use the data, where shared types are defined, and where dependencies are connected.
-3. If a bug's cause is unclear, get a diagnosis first.
+1. State goal, required behavior, constraints, and non-goals.
+2. Read the Feature Map (if present; [templates/feature-map.md](../templates/feature-map.md)) and trace the flow from entrypoint to callers, shared types, adapters, and stored state.
+3. Require confirmed diagnosis + repro artifact before planning a bug fix.
 
-## Step 2: Resolve design questions
+## Step 2: Resolve Design Questions & Clean Cutover
 
-1. Compare useful options for correctness, required contracts, cost, and testing. Recommend one. Keep proposals separate from accepted decisions.
-2. Ask about missing business rules or choices that change the approved scope. Keep blocking questions open until answered.
-3. For replacement work, follow the clean-cutover rule in AGENTS.md. List the affected callers to move, superseded code to remove, and any explicitly required compatibility exception with its source. Surface conflicts with required external contracts, stored data, or migration permissions before execution.
+1. Compare options on correctness, contracts, cost, and testability; recommend one. Keep proposals separate from accepted decisions.
+2. Surface **missing business rules** (weights, thresholds, keyword lists, mappings, fallback labels) and scope choices as blocking questions. Never invent defaults.
+3. **Clean cutover inventory:** List all affected callers, imports, exports, tests, config, and docs to update, superseded code to delete, and any explicitly required compatibility exception. Flag unapproved contract breaks or data migrations before coding.
 
-## Step 3: Write the needed plan
+## Step 3: Write the Plan
 
-Write the plan using the "Plain writing" rules in AGENTS.md.
+Use the project's plan path, or `.agents/plans/<slug>.md`. Require:
 
-Use the existing plan format. If none exists, put an approved plan file in `.agents/plans/<slug>.md`. Create only the folder needed for that file.
+- **Goal, scope, non-goals, accepted decisions**, and open blocking questions.
+- **Dependency-ordered tasks:** affected modules, prerequisites, and cutover deletions.
+- **Tier 1 Guardrails:** exact typecheck, compiler, lint, and hard-ban checks that must exit `0` (plus new rules; [lint-rules/README.md](../lint-rules/README.md)).
+- **Verification Artifacts (Definition of Done):** exact Tier 2 live runtime proof (CLI, API, browser/Playwright/CDP, or integration), failure cases, environment, and artifact paths for [templates/verification-artifacts.md](../templates/verification-artifacts.md). Separate mocks from real proof.
+- **Contracts & state** when relevant: interfaces, errors, concurrency, restart, rollback, or migration approvals.
 
-Include:
+## Step 4: Check and Hand Off
 
-- Goal, approved scope, and checks that show success.
-- Accepted decisions and their sources; open questions separately.
-- Small tasks, affected files or modules, and prerequisites. Follow dependencies, not task-number order.
-- Required checks before starting the next phase or declaring the work complete.
-- Test commands, expected results, failure cases, and required environment, services, models, or files. Separate unit tests, integration checks, and checks of the actual product flow. State what remains unverified if a required check cannot run.
+Confirm every task has prerequisites, Tier 1 checks, and Tier 2 runtime proof. A plan with blocking questions is not ready to execute.
 
-Add details only when relevant:
+**Plan status** (only if the project tracks plan files): `draft` (unapproved), `approved` (ready/active), or `done` (implemented and artifacts verified). Preserve history; do not delete plans without permission.
 
-- Interface changes: the accepted new inputs, outputs, errors, affected callers, and behavior that must stay the same. For replacements, include caller conversion, removal of obsolete paths, and any explicitly required compatibility exception with its source.
-- Refactors: public imports, API payloads, event order, and required stored-data behavior. Identify data migrations or destructive actions that need separate approval; a clean cutover does not authorize data loss.
-- State changes: cancellation, concurrent updates, restart, migration, and rollback.
-- UI changes: routes, shared components, and current design tokens.
-- Benchmarks or classifiers: agreed metrics, representative cases, and counterexamples. Do not invent score thresholds.
-
-## Step 4: Check and hand off
-
-Check that each task has its prerequisites and a way to verify it. A plan with blocking questions is not ready to execute.
-
-Return the recommendation or plan path, supporting evidence, open questions, and whether implementation is approved.
-
-## Plan status
-
-Use the project's format. Without an existing format, use `status`, `created`, and `last_updated` in YAML frontmatter.
-
-| Status | Meaning |
-|---|---|
-| `draft` | Proposed work; execution is not yet approved |
-| `in-progress` | Approved execution has started |
-| `done` | Approved tasks are implemented and verified |
-| `abandoned` | Replaced or stopped; record the reason |
-
-Preserve task IDs and completed history. Update `last_updated` when the plan changes. Record scope changes explicitly. An accepted design can appear in a draft plan; it does not grant execution permission. Deleting a plan needs its own permission.
+Return the recommendation or plan path, code references, open questions, and approval status.

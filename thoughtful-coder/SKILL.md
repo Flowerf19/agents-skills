@@ -1,49 +1,42 @@
 ---
 name: thoughtful-coder
-description: Make approved code changes and check that they work. Use when the user asks to implement a feature, fix a bug, refactor code, or execute a plan. Do not use for discussion, planning, or review-only requests.
-argument-hint: Code change, approved plan, or confirmed bug fix.
+description: Implements approved code changes with clean cutover, zero Tier 1 lint/type errors, and exported Tier 2 runtime verification artifacts. Use when asked to implement a feature, fix a confirmed bug, refactor code, or execute an approved plan. Do not use for discussion, planning, or review-only requests.
+license: MIT
 ---
 
 # Thoughtful coder
 
-Deliver the requested behavior, a focused diff, and evidence from relevant checks.
+Deliver the approved behavior, a focused diff, and a verified Tier 1 + Tier 2 artifacts bundle.
 
-Edit only when implementation is approved. An accepted design or review suggestion alone is not permission. Complete the approved work; ask before a new decision changes its scope.
+Edit only when implementation is approved. Proposals, accepted designs, diagnoses, and review findings never grant edit permission. Complete the approved scope without asking at routine steps; ask before unresolved choices change scope, architecture, business rules, security, or data safety.
 
 ## Step 1: Before editing
 
-1. Keep changes that were already present separate from this task.
-2. For a bug, reproduce it and find its cause, or verify the diagnosis evidence. Resolve a blocking design question before coding around it.
-3. Choose how to verify the requested behavior before editing.
+1. Keep pre-existing changes separate from this task.
+2. Check the Feature Map (if present; see [templates/feature-map.md](../templates/feature-map.md)) and trace the affected flow to its callers.
+3. For bugs, verify or capture a **Reproduction Artifact** as concrete "before" proof. Resolve blocking questions before coding.
+4. Confirm required **Verification Artifacts** (Tier 1 commands + Tier 2 live runtime flow and output paths) before editing.
 
 ## Step 2: Make the change
 
-1. Make the smallest complete change, reusing working project patterns. For an approved replacement, follow the clean-cutover rule in AGENTS.md: move the affected flow fully to the new design rather than preserve the old path to keep the diff small.
-2. Keep business rules, parsing, workflow control, and external I/O in the modules already responsible for them. Connect dependencies where the project already does so. Keep provider details in existing adapters and shared data definitions at their source.
-3. Reuse existing interfaces, factories, and classes when useful. Add layers only when the change needs them.
-4. Check affected callers after each meaningful part of the change. For an approved replacement, update all affected in-project callers, imports, exports, tests, configuration, and docs in the same task, then remove superseded code and dead branches. Keep only compatibility exceptions explicitly required under AGENTS.md. Preserve required event order, data source tracking, and stored-data behavior.
-5. Preserve input validation and useful errors. Use a fallback only when it is accepted behavior, not to hide an incomplete cutover. Ask about missing business rules instead of guessing defaults. If a required external contract or an unapproved data migration or destructive action blocks the replacement, report the conflict and ask; do not silently add compatibility code or delete data.
-6. Avoid unrelated cleanup, formatting, and unneeded dependencies. Removing superseded implementation within an approved replacement is required cleanup, not permission to remove unrelated or still-required functionality. Other functionality removals need permission and an explanation of the impact.
-7. Add a short explanatory comment above a function or method only when its behavior, intent, rule, or limit is not clear from the code. Follow the language-specific comment syntax and docstring placement rules in AGENTS.md. Do not add comments that merely repeat self-explanatory code.
-8. Follow the project's design style. Where the code is object-oriented, give each class one clear concept. Keep its data and the work on that data together, hide internal state behind methods, and prefer composition over deep inheritance. Do not force classes onto plain scripts or data-only modules that the project keeps simple.
-9. Keep one clear responsibility per file. When a file passes 500 lines, check what it holds. If it holds two or more responsibilities, split it along that boundary when the task scope allows, or report the split as follow-up work. A longer file with one clear responsibility may stay; say why in the report.
+1. Make the smallest complete change following working project patterns and existing module boundaries.
+2. **Clean cutover:** Move replacements fully to the new design in this task. Update all affected in-project callers, imports, exports, tests, config, and docs, and delete superseded paths. Keep compatibility shims or legacy fallbacks only when explicitly approved.
+3. **Obey Tier 1 constraints:** On any lint, compiler, or typecheck failure, fix the root cause. Never silence rules with bare suppressions or add workaround comments. Follow the ~99% comment ban in [AGENTS.md](../AGENTS.md).
+4. **Preserve integrity:** Keep validation, security, and explicit errors intact. Never invent missing business rules (weights, thresholds, keyword lists, mappings, fallback labels). Stop and ask before unapproved data migrations or external contract breaks.
+5. Keep unrelated cleanup and unneeded dependencies out of the diff.
 
-## Step 3: Verify the behavior
+## Step 3: Mandatory verification loop
 
-1. Use the project's environment and test commands. Start with focused checks; run broader checks when the change affects more of the system.
-2. Check the requested behavior, important failure cases, and regressions. For a bug, show the test fails before the fix and passes after it when practical.
-3. When a change crosses modules, check the affected callers and the actual product flow. For a replacement, verify that superseded paths are gone except for explicitly required compatibility, and that the new path covers the accepted behavior and important failures. Replace obsolete test expectations only when the accepted contract changed; do not weaken checks for still-required behavior. Check that no affected in-project callers remain on the replaced interface.
-4. For async or stored state, check the affected timing, cancellation, shutdown, concurrent updates, restart, or migration behavior.
-5. Record commands and passed, failed, or skipped results. Separate existing failures from new failures. Report missing services, models, files, or environment setup.
-6. Keep required checks outstanding if they cannot run. Mocks, imports, and syntax checks do not prove live service behavior or model quality.
+1. **Tier 1 Gate (0 errors):** Run typecheck, compiler, linter, and applicable repo checks ([check-no-weakened-tests.sh](../scripts/checks/check-no-weakened-tests.sh), [check-file-boundaries.sh](../scripts/checks/check-file-boundaries.sh)). All must exit `0`.
+2. **Tier 2 Runtime Verification:** Run tests **and** exercise the real product flow (CLI, live HTTP/API, browser/CDP/Playwright, or live integration). For bugs, show the repro fails before and passes after. Mocks, imports, and syntax checks do not prove live service behavior or model quality. Never weaken assertions or skip tests.
+3. **Export Verification Artifacts:** Save real outputs/traces/captures to `.agents/artifacts` (or the task dir), fill `manifest.md` from [templates/verification-artifacts.md](../templates/verification-artifacts.md), and validate with [check-artifacts.sh](../scripts/checks/check-artifacts.sh).
 
-If a check fails, investigate the cause. Do not weaken assertions or add patches that hide the failure.
+Fix root causes on any failure and rerun. Report checks that cannot run as outstanding.
 
 ## Step 4: Review and finish
 
-1. Review the actual diff against the request, and get the code review the task needs. Provide the requirements, diff, affected interfaces, and check results. Label self-review accurately.
-2. Verify findings before fixing them. Apply valid fixes within the approved scope and rerun affected checks.
-3. Update directly affected existing docs. Do not create unrelated guidance.
-4. Update an existing approved plan with verified progress. Mark it `done` only after its tasks are implemented and verified. Do not create a plan just to mark it complete.
+1. Hand off the diff, affected interfaces, and validated Verification Artifacts path for review (independent review required for security, data safety, or wide impact; self-review is not independent review).
+2. Verify review findings before editing; fix valid in-scope issues and rerun Step 3.
+3. Update the Feature Map and directly affected docs; mark an existing approved plan `done` only when verified.
 
-Report what changed, checks and results, review status, remaining gaps, and compatibility or data-safety impact. Write the report in plain language, following the "Plain writing" section in AGENTS.md. Keep implementation, product checks, review, and release status separate.
+Report exact changed files, commands, Verification Artifacts path, review status, and open gaps.

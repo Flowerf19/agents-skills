@@ -1,0 +1,14 @@
+diff --git a/billing.js b/billing.js
+index 1111111..2222222 100644
+--- a/billing.js
++++ b/billing.js
+@@ -3,6 +3,9 @@ function parsePrice(raw) {
+     throw new TypeError("Price must be a string");
+   }
+   const cleaned = raw.trim().replace(/^\$/, "");
++  if (cleaned.length === 0) {
++    throw new Error("Empty price");
++  }
+   const value = Number(cleaned);
+   if (Number.isNaN(value) || value < 0) {
+     throw new Error(`Invalid price: ${raw}`);

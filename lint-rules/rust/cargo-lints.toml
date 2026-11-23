@@ -1,0 +1,13 @@
+[lints.rust]
+dead_code = "deny"
+unused_imports = "deny"
+
+[lints.clippy]
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+todo = "deny"
+unimplemented = "deny"
+dbg_macro = "deny"
+allow_attributes_without_reason = "deny"
+let_underscore_must_use = "deny"
