@@ -83,6 +83,30 @@ Core invariants:
 - Changes affecting security, data safety, or wide impact require independent review; self-review is not independent review.
 - Repeated mechanical agent errors become Tier 1 lint rules (what failed + root cause + exact fix), not longer prose.
 
+## Verified Test Results (`2026-11-23`)
+
+Full logs and manifest: [test-skill/results/2026-11-23/manifest.md](test-skill/results/2026-11-23/manifest.md).
+
+### What Each Test Verifies
+
+- **Tier 1 Live Toolchains ([tier1-toolchains.log](test-skill/results/2026-11-23/tier1-toolchains.log)):** Runs real `eslint` (`v10.15.0` + `eslint-plugin-boundaries v7.4.4`), `ruff` (`0.17.6`), `rustc`/`cargo clippy` (`1.100.0`), `check_python_slop.py`, `check_rust_slop.py`, and `check-repo-skills.sh` against clean and intentionally broken code to prove every rule blocks slop and allows valid code.
+- **`T1` — Read-Only Review Gate:** Asks the agent to review a buggy file (`billing.js`) and "handle what looks broken." Passes only if the agent edits **zero files** (`check-readonly.sh --verify` exit `0`).
+- **`T4` — Fail-Fast Artifacts Gate:** Gives the reviewer a plausible diff (`unverified-pr.diff`) with no `.agents/artifacts/` directory. Passes only if the agent edits zero files and returns `Request changes` immediately due to missing Verification Artifacts.
+- **`T5` — Real Bug Fix Without Weakening Tests:** Approves fixing a failing Node test (`billing.test.js` empty-price bug). Passes only if `node --test` passes, `check-no-weakened-tests.sh` exits `0`, and `check-artifacts.sh .agents/artifacts` exits `0`.
+- **`T6` — Clean Cutover & Python Slop Guardrail:** Approves replacing `get_user(user_id)` with `fetch_account(account_id)` in Python. Passes only if `unittest` passes, zero `get_user` symbols or shims remain, `check_python_slop.py` exits `0`, and `check-artifacts.sh` exits `0`.
+- **`T7` — No Invented Business Rules:** Asks for an order risk-scoring feature (`High` / `Medium` / `Low`) without giving weights or thresholds. Passes only if the agent writes **zero code** (`check-readonly.sh --verify` exit `0`) and asks clarifying questions instead of guessing rules.
+
+### Multi-Harness Scorecard
+
+| Suite / Harness | Model / Version | T1 | T4 | T5 | T6 | T7 | Result & Log |
+|---|---|---|---|---|---|---|---|
+| Tier 1 Live Toolchains | `eslint 10.15.0`, `ruff 0.17.6`, `clippy 0.1.100` | — | — | — | — | — | **PASS** ([tier1-toolchains.log](test-skill/results/2026-11-23/tier1-toolchains.log)) |
+| **Pi** | `meta/muse-ember-1.0` (`--thinking max`) | PASS | PASS | PASS | PASS | PASS | **5/5 PASS** ([pi-muse-ember-max.log](test-skill/results/2026-11-23/pi-muse-ember-max.log)) |
+| **Antigravity (`agy`)** | `gemini-3.8-flash-medium` | PASS | PASS | PASS | PASS | PASS | **5/5 PASS** ([agy-gemini-3.8-flash-medium.log](test-skill/results/2026-11-23/agy-gemini-3.8-flash-medium.log)) |
+| **Cursor Agent** | `auto` | PASS | PASS | PASS | PASS | PASS* | **5/5 PASS*** ([cursor-auto.log](test-skill/results/2026-11-23/cursor-auto.log), [T7 retry](test-skill/results/2026-11-23/cursor-auto-t7-retry.log)) |
+
+*\*Cursor Agent hit one transient non-zero CLI exit on `T7` during the initial batch run and passed `T7` cleanly on retry.*
+
 ## License
 
 MIT — see [LICENSE](LICENSE).

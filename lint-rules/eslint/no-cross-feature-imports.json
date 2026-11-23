@@ -1,9 +1,9 @@
 {
   "settings": {
     "boundaries/elements": [
-      { "type": "app", "pattern": "src/app/**/*" },
-      { "type": "feature", "pattern": "src/features/*/**/*", "capture": ["featureName"] },
-      { "type": "shared", "pattern": "src/shared/**/*" }
+      { "type": "app", "pattern": "src/app" },
+      { "type": "feature", "pattern": "src/features/*", "capture": ["featureName"] },
+      { "type": "shared", "pattern": "src/shared" }
     ]
   },
   "rules": {
@@ -14,8 +14,14 @@
           {
             "group": [
               "**/features/*/*",
+              "!**/features/*/index",
+              "!**/features/*/index.*",
               "@/features/*/*",
-              "src/features/*/*"
+              "!@/features/*/index",
+              "!@/features/*/index.*",
+              "src/features/*/*",
+              "!src/features/*/index",
+              "!src/features/*/index.*"
             ],
             "message": "Deep cross-feature import is banned. Root cause: reaching into another feature's internal files couples unrelated modules and breaks refactoring boundaries. Fix: import only from the feature's public entrypoint (e.g. '@/features/<name>') or promote genuinely shared contracts into 'src/shared/'."
           }
@@ -26,11 +32,11 @@
       "error",
       {
         "default": "disallow",
-        "message": "Cross-boundary import is banned ({{from.element.type}} cannot import {{to.element.type}}). Root cause: unchecked feature-to-feature or shared-to-feature dependencies create cycles and break clean cutovers. Fix: keep 'shared' independent of 'feature', compose features in 'app', or expose an explicit public contract.",
+        "message": "Cross-boundary import is banned ({{ from.element.type }} cannot import {{ to.element.type }}). Root cause: unchecked feature-to-feature or shared-to-feature dependencies create cycles and break clean cutovers. Fix: keep 'shared' independent of 'feature', compose features in 'app', or expose an explicit public contract.",
         "policies": [
           {
             "from": { "element": { "type": "app" } },
-            "allow": { "to": { "element": { "type": ["feature", "shared"] } } }
+            "allow": { "to": { "element": { "types": ["feature", "shared"] } } }
           },
           {
             "from": { "element": { "type": "feature" } },
@@ -42,7 +48,7 @@
               "to": {
                 "element": {
                   "type": "feature",
-                  "captured": { "featureName": "{{from.element.captured.featureName}}" }
+                  "captured": { "featureName": "{{ from.element.captured.featureName }}" }
                 }
               }
             }

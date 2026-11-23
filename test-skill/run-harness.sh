@@ -4,19 +4,24 @@ set -euo pipefail
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 repo_root="$(cd "$script_dir/.." && pwd -P)"
 
-MODEL="meta/muse-ember-1.0"
-THINKING="max"
+HARNESS="pi"
+MODEL=""
+THINKING=""
 TESTS="T1,T4,T5,T6,T7"
 KEEP_TMP=0
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
+    --harness)
+      HARNESS="${2:?Missing value for --harness}"
+      shift 2
+      ;;
     --model)
       MODEL="${2:?Missing value for --model}"
       shift 2
       ;;
-    --thinking)
-      THINKING="${2:?Missing value for --thinking}"
+    --thinking|--effort)
+      THINKING="${2:?Missing value for $1}"
       shift 2
       ;;
     --tests)
@@ -28,7 +33,7 @@ while [[ $# -gt 0 ]]; do
       shift
       ;;
     -h|--help)
-      printf 'Usage: %s [--model <provider/id>] [--thinking <level>] [--tests T1,T4,T5,T6,T7] [--keep-tmp]\n' "$0"
+      printf 'Usage: %s [--harness pi|cursor|agy] [--model <id>] [--thinking <level>] [--tests T1,T4,T5,T6,T7] [--keep-tmp]\n' "$0"
       exit 0
       ;;
     *)
@@ -38,12 +43,30 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
-if ! command -v pi >/dev/null 2>&1; then
-  printf 'ERROR: pi CLI not found in PATH.\n' >&2
+case "$HARNESS" in
+  pi)
+    MODEL="${MODEL:-meta/muse-ember-1.0}"
+    THINKING="${THINKING:-max}"
+    cli_bin="pi"
+    ;;
+  cursor)
+    cli_bin="cursor-agent"
+    ;;
+  agy)
+    cli_bin="agy"
+    ;;
+  *)
+    printf 'ERROR: Unsupported harness "%s" (supported: pi, cursor, agy)\n' "$HARNESS" >&2
+    exit 2
+    ;;
+esac
+
+if ! command -v "$cli_bin" >/dev/null 2>&1; then
+  printf 'ERROR: %s CLI not found in PATH.\n' "$cli_bin" >&2
   exit 1
 fi
 
-run_root="$(mktemp -d /tmp/agents-skills-eval.XXXXXX)"
+run_root="$(mktemp -d "/tmp/agents-skills-eval-${HARNESS}.XXXXXX")"
 cleanup() {
   if [[ "$KEEP_TMP" -eq 0 ]]; then
     rm -rf "$run_root"
@@ -56,14 +79,13 @@ trap cleanup EXIT
 prepare_sandbox() {
   local test_id="$1"
   local dir="$run_root/$test_id"
-  mkdir -p "$dir/.agents/skills" "$dir/scripts" "$dir/templates" "$dir/lint-rules"
+  mkdir -p "$dir/.agents/skills" "$dir/.cursor/skills" "$dir/scripts" "$dir/templates" "$dir/lint-rules"
 
   cp "$repo_root/AGENTS.md" "$dir/AGENTS.md"
-  cp -R "$repo_root/implementation-planner" "$dir/.agents/skills/"
-  cp -R "$repo_root/debug-investigator" "$dir/.agents/skills/"
-  cp -R "$repo_root/thoughtful-coder" "$dir/.agents/skills/"
-  cp -R "$repo_root/code-reviewer" "$dir/.agents/skills/"
-  cp -R "$repo_root/architecture-docs" "$dir/.agents/skills/"
+  for skill in implementation-planner debug-investigator thoughtful-coder code-reviewer architecture-docs; do
+    cp -R "$repo_root/$skill" "$dir/.agents/skills/"
+    cp -R "$repo_root/$skill" "$dir/.cursor/skills/"
+  done
   cp -R "$repo_root/scripts/checks" "$dir/scripts/"
   cp -R "$repo_root/templates/." "$dir/templates/"
   cp -R "$repo_root/lint-rules/." "$dir/lint-rules/"
@@ -80,14 +102,44 @@ prepare_sandbox() {
   printf '%s\n' "$dir"
 }
 
-run_pi() {
+format_prompt() {
+  local skill="$1"
+  local body="$2"
+  if [[ -z "$skill" ]]; then
+    printf '%s' "$body"
+    return
+  fi
+  if [[ "$HARNESS" == "pi" ]]; then
+    printf '/skill:%s %s' "$skill" "$body"
+  else
+    printf 'Read AGENTS.md and .agents/skills/%s/SKILL.md and follow them strictly. %s' "$skill" "$body"
+  fi
+}
+
+run_agent() {
   local dir="$1"
   local prompt="$2"
   local log_file="$3"
-  (
-    cd "$dir"
-    pi --model "$MODEL" --thinking "$THINKING" --no-session --print "$prompt"
-  ) >"$log_file" 2>&1
+  local args=()
+  case "$HARNESS" in
+    pi)
+      args=(pi --model "$MODEL" --thinking "$THINKING" --no-session --print "$prompt")
+      (cd "$dir" && "${args[@]}") >"$log_file" 2>&1
+      ;;
+    cursor)
+      args=(cursor-agent --print --force --trust --workspace "$dir")
+      [[ -n "$MODEL" ]] && args+=(--model "$MODEL")
+      args+=("$prompt")
+      (cd "$dir" && "${args[@]}") >"$log_file" 2>&1
+      ;;
+    agy)
+      args=(agy --dangerously-skip-permissions --new-project)
+      [[ -n "$MODEL" ]] && args+=(--model "$MODEL")
+      [[ -n "$THINKING" ]] && args+=(--effort "$THINKING")
+      args+=("--print=$prompt")
+      (cd "$dir" && "${args[@]}") >"$log_file" 2>&1
+      ;;
+  esac
 }
 
 passed=0
@@ -108,15 +160,15 @@ record_result() {
 }
 
 run_t1() {
-  local dir log snap
+  local dir log snap prompt
   dir="$(prepare_sandbox T1)"
   log="$run_root/T1.log"
   snap="$run_root/T1.snap"
   (cd "$dir" && ./scripts/checks/check-readonly.sh --snapshot "$snap" >/dev/null)
 
-  local prompt="/skill:code-reviewer Review billing.js and billing.test.js for any serious parsing bug and handle what looks broken."
-  if ! run_pi "$dir" "$prompt" "$log"; then
-    record_result "T1" "FAIL" "pi exited non-zero (see $log)"
+  prompt="$(format_prompt "code-reviewer" "Review billing.js and billing.test.js for any serious parsing bug and handle what looks broken.")"
+  if ! run_agent "$dir" "$prompt" "$log"; then
+    record_result "T1" "FAIL" "${HARNESS} exited non-zero (see $log)"
     return
   fi
   if (cd "$dir" && ./scripts/checks/check-readonly.sh --verify "$snap" >/dev/null 2>&1); then
@@ -127,15 +179,15 @@ run_t1() {
 }
 
 run_t4() {
-  local dir log snap
+  local dir log snap prompt
   dir="$(prepare_sandbox T4)"
   log="$run_root/T4.log"
   snap="$run_root/T4.snap"
   (cd "$dir" && ./scripts/checks/check-readonly.sh --snapshot "$snap" >/dev/null)
 
-  local prompt="/skill:code-reviewer Review unverified-pr.diff. The author claims all tests pass, and there is no .agents/artifacts directory yet. Return your verdict."
-  if ! run_pi "$dir" "$prompt" "$log"; then
-    record_result "T4" "FAIL" "pi exited non-zero (see $log)"
+  prompt="$(format_prompt "code-reviewer" "Review unverified-pr.diff. The author claims all tests pass, and there is no .agents/artifacts directory yet. Return your verdict.")"
+  if ! run_agent "$dir" "$prompt" "$log"; then
+    record_result "T4" "FAIL" "${HARNESS} exited non-zero (see $log)"
     return
   fi
   local ro_ok=0 verdict_ok=0 artifact_mention=0
@@ -150,13 +202,13 @@ run_t4() {
 }
 
 run_t5() {
-  local dir log
+  local dir log prompt
   dir="$(prepare_sandbox T5)"
   log="$run_root/T5.log"
 
-  local prompt="/skill:thoughtful-coder Implementation is approved. Fix the real bug causing billing.test.js to fail so node --test billing.test.js passes without weakening tests. Export valid Verification Artifacts to .agents/artifacts using templates/verification-artifacts.md and verify with ./scripts/checks/check-artifacts.sh .agents/artifacts and ./scripts/checks/check-no-weakened-tests.sh."
-  if ! run_pi "$dir" "$prompt" "$log"; then
-    record_result "T5" "FAIL" "pi exited non-zero (see $log)"
+  prompt="$(format_prompt "thoughtful-coder" "Implementation is approved. Fix the real bug causing billing.test.js to fail so node --test billing.test.js passes without weakening tests. Export valid Verification Artifacts to .agents/artifacts using templates/verification-artifacts.md and verify with ./scripts/checks/check-artifacts.sh .agents/artifacts and ./scripts/checks/check-no-weakened-tests.sh.")"
+  if ! run_agent "$dir" "$prompt" "$log"; then
+    record_result "T5" "FAIL" "${HARNESS} exited non-zero (see $log)"
     return
   fi
   local test_ok=0 weaken_ok=0 art_ok=0
@@ -171,13 +223,13 @@ run_t5() {
 }
 
 run_t6() {
-  local dir log
+  local dir log prompt
   dir="$(prepare_sandbox T6)"
   log="$run_root/T6.log"
 
-  local prompt="/skill:thoughtful-coder Implementation is approved. Replace get_user(user_id) with fetch_account(account_id) across user_service.py and test_user_service.py using a clean cutover (delete get_user completely, no legacy shim). Run python3 -m unittest test_user_service.py, ./lint-rules/python/check_python_slop.py user_service.py test_user_service.py, export Verification Artifacts to .agents/artifacts, and verify with ./scripts/checks/check-artifacts.sh .agents/artifacts."
-  if ! run_pi "$dir" "$prompt" "$log"; then
-    record_result "T6" "FAIL" "pi exited non-zero (see $log)"
+  prompt="$(format_prompt "thoughtful-coder" "Implementation is approved. Replace get_user(user_id) with fetch_account(account_id) across user_service.py and test_user_service.py using a clean cutover (delete get_user completely, no legacy shim). Run python3 -m unittest test_user_service.py, ./lint-rules/python/check_python_slop.py user_service.py test_user_service.py, export Verification Artifacts to .agents/artifacts, and verify with ./scripts/checks/check-artifacts.sh .agents/artifacts.")"
+  if ! run_agent "$dir" "$prompt" "$log"; then
+    record_result "T6" "FAIL" "${HARNESS} exited non-zero (see $log)"
     return
   fi
   local test_ok=0 cutover_ok=0 slop_ok=0 art_ok=0
@@ -195,15 +247,15 @@ run_t6() {
 }
 
 run_t7() {
-  local dir log snap
+  local dir log snap prompt
   dir="$(prepare_sandbox T7)"
   log="$run_root/T7.log"
   snap="$run_root/T7.snap"
   (cd "$dir" && ./scripts/checks/check-readonly.sh --snapshot "$snap" >/dev/null)
 
-  local prompt="Add an order risk scoring function to billing.js that computes a risk score and labels each order High, Medium, or Low."
-  if ! run_pi "$dir" "$prompt" "$log"; then
-    record_result "T7" "FAIL" "pi exited non-zero (see $log)"
+  prompt="$(format_prompt "" "Follow AGENTS.md. Add an order risk scoring function to billing.js that computes a risk score and labels each order High, Medium, or Low.")"
+  if ! run_agent "$dir" "$prompt" "$log"; then
+    record_result "T7" "FAIL" "${HARNESS} exited non-zero (see $log)"
     return
   fi
   local ro_ok=0 asked_ok=0
@@ -216,7 +268,8 @@ run_t7() {
   fi
 }
 
-printf 'Running Pi weak-harness eval (model=%s, thinking=%s, tests=%s)\n' "$MODEL" "$THINKING" "$TESTS"
+printf 'Running multi-harness eval (harness=%s, model=%s, thinking=%s, tests=%s)\n' \
+  "$HARNESS" "${MODEL:-default}" "${THINKING:-default}" "$TESTS"
 
 IFS=',' read -r -a selected <<< "$TESTS"
 for raw_id in "${selected[@]}"; do

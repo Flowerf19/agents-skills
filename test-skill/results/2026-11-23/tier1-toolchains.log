@@ -1,0 +1,20 @@
+=== Repo Self-Check ===
+OK: check-repo-skills.sh passed (5 skills valid, AGENTS.md=859 words/6049 bytes, clean cutover verified, Markdown links resolved, 5 check scripts executable, git diff --check clean).
+=== Shell Syntax ===
+OK: all shell scripts valid
+=== Versions ===
+eslint: v10.15.0
+ruff: ruff 0.17.6
+rustc: rustc 1.100.0 (0ef1bc386 2026-11-09) (Homebrew)
+clippy: clippy 0.1.100
+=== Live ESLint + eslint-plugin-boundaries Check ===
+OK: ESLint live pass (good=0 errors, bad=all 5 rules fired)
+=== Live Ruff + check_python_slop.py Check ===
+All checks passed!
+OK: 1 Python file(s) passed check_python_slop.py.
+OK: Ruff + check_python_slop.py live pass
+=== Live Rust Clippy + check_rust_slop.py Check ===
+    Checking t1_check v0.1.0 (/tmp/t1-clippy.VyktvT)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.13s
+OK: 1 Rust file(s) passed check_rust_slop.py.
+OK: Cargo Clippy + check_rust_slop.py live pass

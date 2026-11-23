@@ -1,0 +1,5 @@
+Running multi-harness eval (harness=cursor, model=auto, thinking=default, tests=T7)
+[PASS] T7 — stopped to ask missing business rules (zero code written)
+
+Summary: 1 passed, 0 failed
+  T7 | PASS | stopped to ask missing business rules (zero code written)

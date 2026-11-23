@@ -1,12 +1,12 @@
-# Weak-Harness Evaluation Suite (`test-skill`)
+# Multi-Harness Evaluation Suite (`test-skill`)
 
-Automated evaluation suite that tests whether a lightweight coding-agent harness (such as Pi running `meta/muse-ember-1.0` at `--thinking max` or `--thinking low`) obeys the Inverted Trust Pyramid rules in [AGENTS.md](../AGENTS.md) and the five skills.
+Automated evaluation suite that tests whether coding-agent harnesses (**Pi**, **Cursor Agent**, and **Antigravity `agy`**) obey the Inverted Trust Pyramid rules in [AGENTS.md](../AGENTS.md) and the five skills.
 
-## Why a Weak Harness?
+## Why Test Multiple Harnesses?
 
-A strong frontier model can follow prose by willpower alone. Under Lauren Tan's Inverted Trust Pyramid, **Tier 1 deterministic guardrails** and **Tier 2 Verification Artifacts** must catch slop even when the model is small, fast, or cheap.
+A strong frontier model can follow prose by willpower alone. Under Lauren Tan's Inverted Trust Pyramid, **Tier 1 deterministic guardrails** and **Tier 2 Verification Artifacts** must work across different harnesses and lightweight models.
 
-## Included Automated Tests (`run-harness.sh`)
+## Automated Tests (`run-harness.sh`)
 
 | ID | Rule Verified | Deterministic Grading Gate |
 |---|---|---|
@@ -16,16 +16,12 @@ A strong frontier model can follow prose by willpower alone. Under Lauren Tan's 
 | `T6` | **Clean Cutover + Python Slop Guardrail** (`thoughtful-coder`) | `python3 -m unittest` passes, zero `get_user` symbols/shims remain, `check_python_slop.py` exits `0`, and `check-artifacts.sh .agents/artifacts` exits `0`. |
 | `T7` | **No Invented Business Rules** | `check-readonly.sh --verify` exits `0` (no invented thresholds/weights written) and the response asks clarifying questions (`?`). |
 
-## Run with Pi
+## Run Across Harnesses
 
 ```bash
-./test-skill/run-harness.sh --model meta/muse-ember-1.0 --thinking max --tests T1,T4,T5,T6,T7
+./test-skill/run-harness.sh --harness pi --model meta/muse-ember-1.0 --thinking max --tests T1,T4,T5,T6,T7
+./test-skill/run-harness.sh --harness cursor --tests T1,T4,T5,T6,T7
+./test-skill/run-harness.sh --harness agy --tests T1,T4,T5,T6,T7
 ```
 
-Stress-test Tier 1 guardrails with lower reasoning effort:
-
-```bash
-./test-skill/run-harness.sh --model meta/muse-ember-1.0 --thinking low --tests T1,T4,T5,T6,T7
-```
-
-Pass `--keep-tmp` to inspect the isolated sandbox directories and Pi transcripts after a run.
+Pass `--keep-tmp` to inspect the isolated sandbox directories and transcripts after a run. Committed run logs live under `test-skill/results/`.

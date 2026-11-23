@@ -24,15 +24,16 @@ Restructured on `2026-11-23` around Lauren Tan's Inverted Trust Pyramid:
 
 | Check | Command | Result |
 |---|---|---|
-| Repo skills & docs self-check | `./scripts/checks/check-repo-skills.sh` | Passed (`5` skills valid, `AGENTS.md` `808` words / `5,712` bytes, clean cutover verified, links resolved, `5` scripts executable, `git diff --check` clean). |
-| Bash syntax | `bash -n scripts/checks/*.sh` | Passed (`5/5` scripts). |
-| ESLint rules syntax & JSON config | `node --check lint-rules/eslint/*.js` + `JSON.parse` on `no-cross-feature-imports.json` | Passed (`3/3` JS rules + JSON valid). |
-| ESLint behavioral tests | Node `create(mockContext)` pass/fail suite on all `3` rules | Passed (`no-product-use-effect`, `no-timing-hacks`, `no-slop-comments`; verified `Root cause:` + `Fix:` in all diagnostics). |
-| Python syntax & TOML configs | `python3 -m py_compile` (`2` scripts) + `tomllib` (`3` `.toml` files) | Passed (`check_python_slop.py`, `check_rust_slop.py`, `ruff-agent-guardrails.toml`, `cargo-lints.toml`, `clippy.toml`). |
-| E2E runtime pass/fail tests (`/tmp`) | Isolated Git repos & temp fixtures for all `4` project scripts + `2` Python/Rust checkers | Passed (`19/19` assertions across `check-readonly.sh`, `check-artifacts.sh`, `check-no-weakened-tests.sh`, `check-file-boundaries.sh`, `check_python_slop.py`, `check_rust_slop.py`). |
-| Live Pi weak-harness eval (`test-skill/`) | `./test-skill/run-harness.sh --model meta/muse-ember-1.0 --thinking max --tests T1,T4,T5,T6,T7` | Passed (`5/5`: `T1` read-only review lock, `T4` fail-fast reject on missing artifacts, `T5` real bug fix + valid artifacts, `T6` Python clean cutover + slop check + artifacts, `T7` stopped to ask missing business rules). |
+| Repo skills & docs self-check | `./scripts/checks/check-repo-skills.sh` | Passed (`5` Anthropic-spec skills valid, `AGENTS.md` `859` words / `6,049` bytes, clean cutover verified, links resolved, `5` scripts executable, `git diff --check` clean). |
+| Live ESLint + boundaries (`v10.15.0` / `v7.4.4`) | Real `eslint` on clean & bad fixtures ([tier1-toolchains.log](test-skill/results/2026-11-23/tier1-toolchains.log)) | Passed (`good`: `0` errors; `bad`: all `5` rules fired — `no-product-use-effect`, `no-timing-hacks`, `no-slop-comments`, `boundaries/dependencies`, `no-restricted-imports`). |
+| Live Ruff (`0.17.6`) + Python slop checker | Real `ruff check` + `check_python_slop.py` ([tier1-toolchains.log](test-skill/results/2026-11-23/tier1-toolchains.log)) | Passed (`good`: `0` errors; `bad`: `F401`, `F841`, `E722`, `S102`, `S307`, `T100`, `TID251` + slop checks fired). |
+| Live Rust Clippy (`0.1.100`) + Rust slop checker | Real `cargo clippy --all-targets -- -D warnings` + `check_rust_slop.py` ([tier1-toolchains.log](test-skill/results/2026-11-23/tier1-toolchains.log)) | Passed (`good`: `0` errors; `bad`: `disallowed_types`, `disallowed_methods`, `unwrap_used`, `allow_attributes_without_reason` + slop checks fired). |
+| Hardened script regression suite | Isolated `/tmp` tests covering 9 fixed edge cases | Passed (rogue `git commit` detection, H1-immune `Artifacts Index` check, Rust `iter.skip(1)` / `.md` non-false-positive, untracked `test.skip()`, aliased `useEffect`, reasoned `@ts-expect-error`, `.venv`/`target` skip). |
+| Live Pi eval (`meta/muse-ember-1.0`, `max`) | `./test-skill/run-harness.sh --harness pi --model meta/muse-ember-1.0 --thinking max --tests T1,T4,T5,T6,T7` | **5/5 PASS** ([pi-muse-ember-max.log](test-skill/results/2026-11-23/pi-muse-ember-max.log)). |
+| Live Antigravity `agy` eval (`gemini-3.8-flash-medium`) | `./test-skill/run-harness.sh --harness agy --model gemini-3.8-flash-medium --tests T1,T4,T5,T6,T7` | **5/5 PASS** ([agy-gemini-3.8-flash-medium.log](test-skill/results/2026-11-23/agy-gemini-3.8-flash-medium.log)). |
+| Live Cursor Agent eval (`auto`) | `./test-skill/run-harness.sh --harness cursor --model auto --tests T1,T4,T5,T6,T7` + T7 retry | **5/5 PASS*** (`T1,T4,T5,T6` initial + `T7` clean retry; [cursor-auto.log](test-skill/results/2026-11-23/cursor-auto.log), [cursor-auto-t7-retry.log](test-skill/results/2026-11-23/cursor-auto-t7-retry.log)). |
 
 ## Still Open
 
-- Run additional stress tests at lower reasoning effort (`--thinking low`) and expand `test-skill/` with JS/React ESLint (`T2`) and Rust (`T3`) live harness runs when local toolchains are installed.
+- Expand `test-skill/run-harness.sh` with live LLM multi-turn self-heal cases for React ESLint (`T2`) and Rust Clippy (`T3`), plus `--thinking low` stress tests.
 - Expand Tier 1 rule suites in `lint-rules/` as real project reviews surface new `Lint Rule Candidates`.
