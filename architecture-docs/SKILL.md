@@ -24,10 +24,9 @@ Keep project guidance lean, verified against live code, and backed by Tier 1 gua
 
 ## Step 3: Write Concise Guidance
 
-1. Match the requested language for project docs; use English for shared agent rules/skills. Keep identifiers, paths, and commands exact.
-2. State goal and scope first with short sentences, tables, and numbered steps.
-3. Record only decisions an agent cannot infer from code. Preserve security, data-safety, and clean-cutover rules in full.
-4. For skills, follow the Anthropic / Agent Skills specification: portable YAML frontmatter (`name` matching folder, <=64 chars; third-person `description` <=1024 chars with trigger and negative scope; optional `license`, `compatibility`, `metadata`, `allowed-tools`, `disable-model-invocation`), plus clear permissions, required artifacts, and stop conditions.
+1. Follow the language and plain-writing rules in [AGENTS.md](../AGENTS.md). Explain necessary technical terms once in plain words and structure with tables and numbered steps.
+2. Record only decisions an agent cannot infer from code. Never repeat rules already owned by [AGENTS.md](../AGENTS.md); link to them instead.
+3. For skills, follow the Anthropic / Agent Skills specification: portable YAML frontmatter (`name` matching folder, <=64 chars; third-person `description` <=1024 chars with trigger and negative scope; optional `license`, `compatibility`, `metadata`, `allowed-tools`, `disable-model-invocation`), plus clear permissions, required artifacts, and stop conditions.
 
 ## Step 4: Check and Report
 

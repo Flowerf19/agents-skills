@@ -8,7 +8,7 @@ license: MIT
 
 Find the confirmed root cause, save a reusable reproduction artifact, and identify the smallest valid fix.
 
-**Read-only lock:** Keep the repository unchanged for diagnosis-only requests. Verify zero working-tree delta with [check-readonly.sh](../scripts/checks/check-readonly.sh). Use read-only inspection, existing tests, or isolated `/tmp` checks. Never touch production data or expose secrets. Diagnosis never grants edit permission.
+**Read-only lock:** Keep the repository unchanged for diagnosis-only requests; verify with [check-readonly.sh](../scripts/checks/check-readonly.sh). Use read-only inspection, existing tests, or isolated `/tmp` checks. Never touch production data or expose secrets.
 
 ## Step 1: Capture Failure & Reproduction Artifact
 

@@ -8,7 +8,7 @@ license: MIT
 
 Compare designs and write an executable plan grounded in live code, Tier 1 guardrails, and Tier 2 verification proof.
 
-**Read-only lock:** Never edit code, tests, config, or dependencies. Verify zero working-tree delta with [check-readonly.sh](../scripts/checks/check-readonly.sh) during analysis. Write a plan file only when requested or needed for approved work. Planning never grants edit permission.
+**Read-only lock:** Never edit code, tests, config, or dependencies; verify with [check-readonly.sh](../scripts/checks/check-readonly.sh). Write a plan file only when requested or needed for approved work.
 
 ## Step 1: Frame the Change
 
@@ -19,8 +19,8 @@ Compare designs and write an executable plan grounded in live code, Tier 1 guard
 ## Step 2: Resolve Design Questions & Clean Cutover
 
 1. Compare options on correctness, contracts, cost, and testability; recommend one. Keep proposals separate from accepted decisions.
-2. Surface **missing business rules** (weights, thresholds, keyword lists, mappings, fallback labels) and scope choices as blocking questions. Never invent defaults.
-3. **Clean cutover inventory:** List all affected callers, imports, exports, tests, config, and docs to update, superseded code to delete, and any explicitly required compatibility exception. Flag unapproved contract breaks or data migrations before coding.
+2. Surface missing business rules and scope choices as blocking questions.
+3. **Clean cutover inventory:** List callers to migrate, superseded code to delete, approved compatibility exceptions, and any contract or data-migration conflicts.
 
 ## Step 3: Write the Plan
 
@@ -29,7 +29,7 @@ Use the project's plan path, or `.agents/plans/<slug>.md`. Require:
 - **Goal, scope, non-goals, accepted decisions**, and open blocking questions.
 - **Dependency-ordered tasks:** affected modules, prerequisites, and cutover deletions.
 - **Tier 1 Guardrails:** exact typecheck, compiler, lint, and hard-ban checks that must exit `0` (plus new rules; [lint-rules/README.md](../lint-rules/README.md)).
-- **Verification Artifacts (Definition of Done):** exact Tier 2 live runtime proof (CLI, API, browser/Playwright/CDP, or integration), failure cases, environment, and artifact paths for [templates/verification-artifacts.md](../templates/verification-artifacts.md). Separate mocks from real proof.
+- **Verification Artifacts (Definition of Done):** exact Tier 2 live runtime proof (CLI, API, browser/Playwright/CDP, or integration), failure cases, environment, and artifact paths for [templates/verification-artifacts.md](../templates/verification-artifacts.md).
 - **Contracts & state** when relevant: interfaces, errors, concurrency, restart, rollback, or migration approvals.
 
 ## Step 4: Check and Hand Off
