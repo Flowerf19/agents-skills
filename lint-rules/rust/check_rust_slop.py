@@ -309,12 +309,19 @@ def check_file(path: Path) -> list[Violation]:
     return violations
 
 
+IGNORED_DIRS = frozenset({".git", "target", "node_modules", "dist", "build"})
+
+
 def _collect_rust_files(args: list[str]) -> list[Path]:
     files: list[Path] = []
     for raw in args:
         target = Path(raw)
         if target.is_dir():
-            files.extend(sorted(target.rglob("*.rs")))
+            for candidate in sorted(target.rglob("*.rs")):
+                rel_parts = candidate.relative_to(target).parts
+                if any(part in IGNORED_DIRS for part in rel_parts[:-1]):
+                    continue
+                files.append(candidate)
         elif target.is_file():
             files.append(target)
         else:

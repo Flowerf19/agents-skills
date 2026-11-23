@@ -35,8 +35,8 @@ Across all stacks, explanatory and workaround comments are banned. Allowed comme
 |---|---|
 | [no-product-use-effect.js](eslint/no-product-use-effect.js) | Bans `useEffect` / `React.useEffect` outside `allowedPaths` (default `["/primitives/", "/hooks/primitives/"]`). |
 | [no-timing-hacks.js](eslint/no-timing-hacks.js) | Bans `setTimeout`, `setInterval`, `requestAnimationFrame` (including `window.*`/`globalThis.*`) outside `["/primitives/", "/timers/"]`. |
-| [no-slop-comments.js](eslint/no-slop-comments.js) | Enforces the ~99% comment ban (allows `INVARIANT:`, `SECURITY:`, `SAFETY:`, `TODO(#id):`, reasoned `eslint-disable*`, and optional JSDoc). |
-| [no-cross-feature-imports.json](eslint/no-cross-feature-imports.json) | Template rules (`no-restricted-imports` + `boundaries/element-types`) blocking deep cross-feature imports. |
+| [no-slop-comments.js](eslint/no-slop-comments.js) | Enforces the ~99% comment ban (allows `INVARIANT:`, `SECURITY:`, `SAFETY:`, `TODO(#id):`, reasoned `eslint-disable*`/`@ts-expect-error`/`@ts-ignore`, TS `/// <reference>`, and optional JSDoc). |
+| [no-cross-feature-imports.json](eslint/no-cross-feature-imports.json) | Template rules (`no-restricted-imports` + canonical `boundaries/dependencies`) blocking deep cross-feature imports. |
 
 ### ESLint Flat Config Setup (`eslint.config.js`)
 
@@ -73,7 +73,7 @@ Merge the `settings` and `rules` from [no-cross-feature-imports.json](eslint/no-
 
 | File | Enforces |
 |---|---|
-| [ruff-agent-guardrails.toml](python/ruff-agent-guardrails.toml) | Ruff config banning dead imports/vars, bare/blind `except`, unused `noqa`, and `time.sleep`, `eval`, `exec`, `pdb.set_trace`. |
+| [ruff-agent-guardrails.toml](python/ruff-agent-guardrails.toml) | Ruff config banning dead imports/vars (`F401`/`F841`), bare/blind `except`, builtin `eval`/`exec` (`S102`/`S307`), debugger calls (`T100`), unused `noqa` (`RUF100`), and `time.sleep` (`TID251`). |
 | [check_python_slop.py](python/check_python_slop.py) | Zero-dependency stdlib AST + `tokenize` checker for `time.sleep`, bare/swallowed `except: pass`, and disallowed comments. |
 
 ### Python Usage
@@ -89,7 +89,7 @@ ruff check --config lint-rules/python/ruff-agent-guardrails.toml src/ tests/
 
 | File | Enforces |
 |---|---|
-| [cargo-lints.toml](rust/cargo-lints.toml) | `[lints.rust]` and `[lints.clippy]` denying `unwrap_used`, `expect_used`, `panic`, `todo`, `unimplemented`, `dbg_macro`, `dead_code`, `unused_imports`, `allow_attributes_without_reason`, `let_underscore_must_use`. |
+| [cargo-lints.toml](rust/cargo-lints.toml) | `[lints.rust]` and `[lints.clippy]` denying `unwrap_used`, `expect_used`, `panic`, `todo`, `unimplemented`, `dbg_macro`, `dead_code`, `unused_imports`, `allow_attributes_without_reason`, `let_underscore_must_use`, `disallowed_methods`, `disallowed_types`, and `too_many_lines`. |
 | [clippy.toml](rust/clippy.toml) | Disallows `std::thread::sleep`, `tokio::time::sleep`, `std::process::exit`, `LinkedList`, and raw `std::sync::Mutex` with 3-part reasons + `too-many-lines-threshold`. |
 | [check_rust_slop.py](rust/check_rust_slop.py) | Zero-dependency stdlib checker for non-approved comments, bare `#[allow(...)]` without `reason = "..."`, and bare `#[ignore]` without a reason string. |
 

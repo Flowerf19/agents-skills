@@ -11,19 +11,19 @@ function isAllowedPath(filename, allowedPaths) {
   return allowedPaths.some((segment) => normalized.includes(segment));
 }
 
-function isUseEffectCall(node) {
+function isUseEffectCall(node, effectAliases, reactNamespaces) {
   const { callee } = node;
   if (!callee) {
     return false;
   }
-  if (callee.type === "Identifier" && callee.name === "useEffect") {
+  if (callee.type === "Identifier" && effectAliases.has(callee.name)) {
     return true;
   }
   if (
     callee.type === "MemberExpression" &&
     callee.object &&
     callee.object.type === "Identifier" &&
-    callee.object.name === "React"
+    reactNamespaces.has(callee.object.name)
   ) {
     if (!callee.computed && callee.property && callee.property.type === "Identifier") {
       return callee.property.name === "useEffect";
@@ -77,9 +77,34 @@ module.exports = {
       return {};
     }
 
+    const effectAliases = new Set(["useEffect"]);
+    const reactNamespaces = new Set(["React"]);
+
     return {
+      ImportDeclaration(node) {
+        if (!node.source || node.source.value !== "react" || !Array.isArray(node.specifiers)) {
+          return;
+        }
+        for (const spec of node.specifiers) {
+          if (
+            spec.type === "ImportSpecifier" &&
+            spec.imported &&
+            spec.imported.name === "useEffect" &&
+            spec.local &&
+            spec.local.name
+          ) {
+            effectAliases.add(spec.local.name);
+          } else if (
+            (spec.type === "ImportNamespaceSpecifier" || spec.type === "ImportDefaultSpecifier") &&
+            spec.local &&
+            spec.local.name
+          ) {
+            reactNamespaces.add(spec.local.name);
+          }
+        }
+      },
       CallExpression(node) {
-        if (isUseEffectCall(node)) {
+        if (isUseEffectCall(node, effectAliases, reactNamespaces)) {
           context.report({
             node,
             messageId: "bannedUseEffect",

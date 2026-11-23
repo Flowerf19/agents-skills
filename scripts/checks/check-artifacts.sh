@@ -42,11 +42,11 @@ if [[ ! -s "$manifest" ]]; then
 fi
 
 for heading in "Tier 1" "Tier 2" "Artifacts"; do
-  if ! grep -Eiq "^#{1,6}[[:space:]].*${heading}" "$manifest"; then
+  if ! grep -Eiq "^#{2,6}[[:space:]].*${heading}" "$manifest"; then
     report_error \
-      "Missing required heading matching '${heading}' in $manifest" \
+      "Missing required section heading matching '${heading}' in $manifest" \
       "Incomplete manifests let agents skip deterministic checks, live runtime verification, or exported evidence." \
-      "Add a Markdown heading for '${heading}' (see templates/verification-artifacts.md) and populate it with real results."
+      "Add a level-2+ Markdown heading (e.g. '## ${heading}') per templates/verification-artifacts.md and populate it with real results."
   fi
 done
 
@@ -89,7 +89,7 @@ artifact_refs="$(
       if (in_section && cur_level <= level) {
         in_section = 0
       }
-      if (!in_section && tolower($0) ~ /^#{1,6}[[:space:]].*artifacts/) {
+      if (!in_section && cur_level >= 2 && tolower($0) ~ /^#{2,6}[[:space:]].*artifacts/) {
         in_section = 1
         level = cur_level
         next
@@ -136,19 +136,15 @@ else
     resolved=""
     if [[ "$ref" = /* ]]; then
       resolved="$ref"
-    elif [[ -e "$artifacts_dir/$ref" ]]; then
-      resolved="$artifacts_dir/$ref"
-    elif [[ -e "$ref" ]]; then
-      resolved="$ref"
     else
       resolved="$artifacts_dir/$ref"
     fi
 
     if [[ ! -f "$resolved" ]]; then
       report_error \
-        "Referenced artifact file does not exist: $ref (expected at $resolved)" \
-        "Broken artifact links indicate missing or hallucinated verification outputs." \
-        "Run the verification command, write its output to $resolved, and re-run check-artifacts.sh."
+        "Referenced artifact file does not exist inside $artifacts_dir: $ref (expected at $resolved)" \
+        "Broken or out-of-bundle artifact links indicate missing or hallucinated verification outputs." \
+        "Run the verification command, write its output inside $artifacts_dir (at $resolved), and re-run check-artifacts.sh."
     elif [[ ! -s "$resolved" ]]; then
       report_error \
         "Referenced artifact file is empty (0 bytes): $resolved" \

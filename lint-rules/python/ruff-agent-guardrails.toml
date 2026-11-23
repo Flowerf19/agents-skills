@@ -6,12 +6,15 @@ select = [
   "BLE001",
   "B006",
   "B018",
+  "S102",
+  "S307",
+  "T100",
   "RUF100",
   "TID251",
 ]
 
 [lint.flake8-tidy-imports.banned-api]
 "time.sleep".msg = "time.sleep() is banned in product and test code. Root cause: arbitrary sleeps mask race conditions, slow feedback loops, and produce flaky tests. Fix: await the real event, condition, future, or injectable clock instead."
-"eval".msg = "eval() is banned. Root cause: dynamic code execution introduces code-injection vulnerabilities and breaks static analysis. Fix: use ast.literal_eval() for safe literal parsing or an explicit parser/dispatch table."
-"exec".msg = "exec() is banned. Root cause: dynamic execution hides control flow, bypasses static checks, and creates remote code execution risk. Fix: replace with explicit functions, data tables, or structured plugins."
+"builtins.eval".msg = "builtins.eval() is banned. Root cause: dynamic code execution introduces code-injection vulnerabilities and breaks static analysis. Fix: use ast.literal_eval() for safe literal parsing or an explicit parser/dispatch table."
+"builtins.exec".msg = "builtins.exec() is banned. Root cause: dynamic execution hides control flow, bypasses static checks, and creates remote code execution risk. Fix: replace with explicit functions, data tables, or structured plugins."
 "pdb.set_trace".msg = "pdb.set_trace() is banned in committed code. Root cause: leftover interactive debugger breakpoints hang automated runs and production workers. Fix: remove pdb.set_trace() and use structured logging or an isolated test assertion."

@@ -2,7 +2,8 @@
 
 const APPROVED_PREFIX_RE = /^(?:INVARIANT|SECURITY|SAFETY):\s*\S+/;
 const APPROVED_TODO_RE = /^TODO\(#[0-9A-Za-z_-]+\):\s*\S+/;
-const ESLINT_DIRECTIVE_RE = /^eslint-disable(?:-next-line|-line)?\b/;
+const SUPPRESSION_DIRECTIVE_RE = /^(?:eslint-disable(?:-next-line|-line)?|@ts-expect-error|@ts-ignore)\b/;
+const TS_REFERENCE_RE = /^\/\s*<reference\b/;
 const REASON_RE = /-- reason:\s*\S+/;
 
 function isApprovedComment(comment, allowJSDoc) {
@@ -11,6 +12,10 @@ function isApprovedComment(comment, allowJSDoc) {
   }
 
   const rawValue = typeof comment.value === "string" ? comment.value : "";
+
+  if (comment.type === "Line" && TS_REFERENCE_RE.test(rawValue)) {
+    return true;
+  }
 
   if (
     allowJSDoc &&
@@ -31,7 +36,7 @@ function isApprovedComment(comment, allowJSDoc) {
     return true;
   }
 
-  if (ESLINT_DIRECTIVE_RE.test(trimmed)) {
+  if (SUPPRESSION_DIRECTIVE_RE.test(trimmed)) {
     return REASON_RE.test(trimmed);
   }
 
@@ -75,11 +80,10 @@ module.exports = {
         const comments = sourceCode.getAllComments();
         for (const comment of comments) {
           if (!isApprovedComment(comment, allowJSDoc)) {
-            context.report({
-              loc: comment.loc,
-              node: comment.loc ? undefined : comment,
-              messageId: "slopComment",
-            });
+            const reportDescriptor = comment.loc
+              ? { loc: comment.loc, messageId: "slopComment" }
+              : { node: comment, messageId: "slopComment" };
+            context.report(reportDescriptor);
           }
         }
       },

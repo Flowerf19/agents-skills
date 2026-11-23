@@ -185,12 +185,21 @@ def _check_comments(path: Path, source: str) -> list[Violation]:
     return violations
 
 
+IGNORED_DIRS = frozenset(
+    {".git", ".venv", "venv", "node_modules", "__pycache__", "dist", "build", "target"}
+)
+
+
 def _collect_python_files(args: list[str]) -> list[Path]:
     files: list[Path] = []
     for raw in args:
         target = Path(raw)
         if target.is_dir():
-            files.extend(sorted(target.rglob("*.py")))
+            for candidate in sorted(target.rglob("*.py")):
+                rel_parts = candidate.relative_to(target).parts
+                if any(part in IGNORED_DIRS for part in rel_parts[:-1]):
+                    continue
+                files.append(candidate)
         elif target.is_file():
             files.append(target)
         else:

@@ -1,9 +1,9 @@
 {
   "settings": {
     "boundaries/elements": [
-      { "type": "app", "pattern": "src/app/*" },
-      { "type": "feature", "pattern": "src/features/*", "capture": ["featureName"] },
-      { "type": "shared", "pattern": "src/shared/*" }
+      { "type": "app", "pattern": "src/app/**/*" },
+      { "type": "feature", "pattern": "src/features/*/**/*", "capture": ["featureName"] },
+      { "type": "shared", "pattern": "src/shared/**/*" }
     ]
   },
   "rules": {
@@ -13,8 +13,7 @@
         "patterns": [
           {
             "group": [
-              "../features/*/*",
-              "../../features/*/*",
+              "**/features/*/*",
               "@/features/*/*",
               "src/features/*/*"
             ],
@@ -23,21 +22,35 @@
         ]
       }
     ],
-    "boundaries/element-types": [
+    "boundaries/dependencies": [
       "error",
       {
         "default": "disallow",
-        "message": "Cross-boundary import is banned (${file.type} cannot import ${dependency.type}). Root cause: unchecked feature-to-feature or shared-to-feature dependencies create cycles and break clean cutovers. Fix: keep 'shared' independent of 'feature', compose features in 'app', or expose an explicit public contract.",
-        "rules": [
-          { "from": "app", "allow": ["feature", "shared"] },
+        "message": "Cross-boundary import is banned ({{from.element.type}} cannot import {{to.element.type}}). Root cause: unchecked feature-to-feature or shared-to-feature dependencies create cycles and break clean cutovers. Fix: keep 'shared' independent of 'feature', compose features in 'app', or expose an explicit public contract.",
+        "policies": [
           {
-            "from": "feature",
-            "allow": [
-              "shared",
-              ["feature", { "featureName": "${from.featureName}" }]
-            ]
+            "from": { "element": { "type": "app" } },
+            "allow": { "to": { "element": { "type": ["feature", "shared"] } } }
           },
-          { "from": "shared", "allow": ["shared"] }
+          {
+            "from": { "element": { "type": "feature" } },
+            "allow": { "to": { "element": { "type": "shared" } } }
+          },
+          {
+            "from": { "element": { "type": "feature" } },
+            "allow": {
+              "to": {
+                "element": {
+                  "type": "feature",
+                  "captured": { "featureName": "{{from.element.captured.featureName}}" }
+                }
+              }
+            }
+          },
+          {
+            "from": { "element": { "type": "shared" } },
+            "allow": { "to": { "element": { "type": "shared" } } }
+          }
         ]
       }
     ]

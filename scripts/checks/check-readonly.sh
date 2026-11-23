@@ -59,6 +59,9 @@ compute_fingerprint() {
   local repo_root
   repo_root="$(git rev-parse --show-toplevel)"
 
+  printf 'HEAD_REF:%s\n' "$(git -C "$repo_root" symbolic-ref -q HEAD 2>/dev/null || echo detached)"
+  printf 'HEAD_SHA:%s\n' "$(git -C "$repo_root" rev-parse --verify HEAD 2>/dev/null || echo unborn)"
+
   printf 'STATUS:\n'
   if [[ -n "$exclude_rel" ]]; then
     git -C "$repo_root" status --porcelain=v1 -uall | awk -v ex="$exclude_rel" 'substr($0, 4) != ex' | LC_ALL=C sort

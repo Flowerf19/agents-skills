@@ -57,6 +57,14 @@ get_diff() {
       else
         git diff --cached --unified=0 --no-color
       fi
+      while IFS= read -r -d '' untracked; do
+        [[ ! -f "$untracked" ]] && continue
+        if [[ -s "$untracked" ]] && ! grep -Iq . "$untracked" 2>/dev/null; then
+          continue
+        fi
+        printf '+++ b/%s\n@@ -0,0 +1 @@\n' "$untracked"
+        sed 's/^/+/' "$untracked"
+      done < <(git ls-files --others --exclude-standard -z)
       ;;
   esac
 }
@@ -66,6 +74,9 @@ violations="$(
     function report(path, line_no, kind, snippet, cause, fix) {
       printf "%s:%d: %s\n  Matched: %s\n  Root cause: %s\n  Fix: %s\n", path, line_no, kind, snippet, cause, fix
       count++
+    }
+    function is_doc_file(path) {
+      return (path ~ /\.(md|markdown|txt|rst)$/)
     }
     function has_reason(text) {
       return (text ~ /-- reason:[[:space:]]*[^[:space:]]/ || text ~ /reason[[:space:]]*=[[:space:]]*"[^"]+"/)
@@ -90,14 +101,14 @@ violations="$(
       next
     }
     /^\+/ && !/^\+\+\+/ {
-      if (file == "") {
+      if (file == "" || is_doc_file(file)) {
         next
       }
       content = substr($0, 2)
       trimmed = content
       gsub(/^[[:space:]]+|[[:space:]]+$/, "", trimmed)
 
-      if (content ~ /\.skip\(|\.only\(|(^|[^A-Za-z0-9_])(xit|xdescribe|fit|fdescribe)\(|@pytest\.mark\.skip|unittest\.skip|#\[ignore\]/) {
+      if (content ~ /(^|[^A-Za-z0-9_])(describe|it|test|context|suite|specify|bench)\.(skip|only)\(|(^|[^A-Za-z0-9_])(xit|xdescribe|fit|fdescribe)\(|@pytest\.mark\.skip|unittest\.skip|#\[ignore\]/) {
         kind = "Weakened or skipped test introduced in diff."
         cause = "Skipping, focusing, or ignoring tests hides real regressions to manufacture a green check."
         fix = "Fix the underlying bug or update assertions only for an approved contract change; remove the skip/only/ignore directive (or use #[ignore = \"<reason>\"] in Rust if explicitly justified)."
