@@ -33,18 +33,27 @@ Deterministic guardrails, verification artifact templates, and lean skills for c
 - **Weak-harness evaluation suite ([test-skill/README.md](test-skill/README.md)):**
   - `test-skill/run-harness.sh` — runs Pi (default `meta/muse-ember-1.0`, `--thinking max`) against isolated git sandboxes of `test-skill/fixtures/` and grades every test with Tier 1 & Tier 2 scripts.
 
+## Extra Skills
+
+- [beautiful-html-templates](beautiful-html-templates/SKILL.md) — HTML slide decks (template library is a submodule).
+- [draw-better-svg](draw-better-svg/SKILL.md) — editable SVG graphics.
+- [find-docs](find-docs/SKILL.md) — current library documentation.
+- [hf-cli](hf-cli/SKILL.md) — Hugging Face Hub CLI.
+- [ui-ux-pro-max](ui-ux-pro-max/SKILL.md) — UI/UX design data and search.
+
 ## Install
 
 Personal install:
 
 ```bash
-git clone https://github.com/Flowerf19/agents-skills.git ~/.claude/skills
+git clone --recurse-submodules https://github.com/Flowerf19/agents-skills.git ~/.claude/skills
 ```
 
 Project install:
 
 ```bash
 git submodule add https://github.com/Flowerf19/agents-skills.git .agents/skills
+git submodule update --init --recursive
 ```
 
 Point your host to `AGENTS.md` (cloning alone does not load it). Pi reads `~/.agents/skills/` and `.agents/skills/`; Claude Code reads `~/.claude/skills/` and `.claude/skills/`. Symlinks work in both.

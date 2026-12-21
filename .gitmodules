@@ -1,0 +1,3 @@
+[submodule "beautiful-html-templates/library"]
+	path = beautiful-html-templates/library
+	url = https://github.com/zarazhangrui/beautiful-html-templates.git
