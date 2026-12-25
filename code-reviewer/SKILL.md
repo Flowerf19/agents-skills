@@ -15,7 +15,7 @@ Audit changes for high-judgment defects using fail-fast artifact gates and repro
 Check evidence **before** reading the diff line-by-line:
 
 1. Verification Artifacts pass [check-artifacts.sh](../scripts/checks/check-artifacts.sh) (populated `manifest.md`, no placeholders, non-empty linked artifacts).
-2. **Tier 1 = 0 errors** (typecheck, compiler, linter, [check-no-weakened-tests.sh](../scripts/checks/check-no-weakened-tests.sh)) on the current diff.
+2. **Tier 1 = 0 errors** (typecheck, compiler, linter, [check-no-weakened-tests.sh](../scripts/checks/check-no-weakened-tests.sh), [check-changed-expectations.sh](../scripts/checks/check-changed-expectations.sh)) on the current diff. Open every decision that `.agents/test-changes.md` cites and confirm it states the new value; the script only proves that a decision is named.
 3. **Tier 2 live runtime proof** covers the changed behavior (no mock-only or syntax-only claims).
 
 **Fail-fast:** Missing, stale, failing Tier 1, or mock-only proof -> return `Request changes` immediately listing the exact missing evidence.

@@ -26,6 +26,7 @@ Deterministic guardrails, verification artifact templates, and lean skills for c
   - `check-readonly.sh` — enforces zero working-tree delta (`--snapshot` / `--verify` or clean tree) for read-only skills.
   - `check-artifacts.sh` — validates a Verification Artifacts directory (`manifest.md` headings, no unfilled placeholders, non-empty linked files).
   - `check-no-weakened-tests.sh` — rejects newly added test skips/focuses (`.skip`, `.only`, `@pytest.mark.skip`, bare `#[ignore]`) and bare lint/type suppressions lacking an explicit reason.
+  - `check-changed-expectations.sh` — rejects an existing test that expects another value than before (or a deleted test file) unless `.agents/test-changes.md` names the lost value and the decision; `--base <ref>` for CI.
   - `check-file-boundaries.sh` — checks changed or specified files against a configurable line ceiling (default `500`).
 - **Templates (`templates/`):**
   - [templates/verification-artifacts.md](templates/verification-artifacts.md) — standard Verification Artifacts manifest.
@@ -81,6 +82,7 @@ Run universal guardrails in any project:
 ./scripts/checks/check-readonly.sh --snapshot /tmp/ro.snap
 ./scripts/checks/check-readonly.sh --verify /tmp/ro.snap
 ./scripts/checks/check-no-weakened-tests.sh
+./scripts/checks/check-changed-expectations.sh
 ./scripts/checks/check-file-boundaries.sh --max-lines 500
 ./scripts/checks/check-artifacts.sh .agents/artifacts
 ```

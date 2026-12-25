@@ -26,7 +26,7 @@ Edit only inside approved implementation scope (see [AGENTS.md](../AGENTS.md) fo
 
 ## Step 3: Mandatory verification loop
 
-1. **Tier 1 Gate (0 errors):** Run typecheck, compiler, linter, and applicable repo checks ([check-no-weakened-tests.sh](../scripts/checks/check-no-weakened-tests.sh), [check-file-boundaries.sh](../scripts/checks/check-file-boundaries.sh)). All must exit `0`.
+1. **Tier 1 Gate (0 errors):** Run typecheck, compiler, linter, and applicable repo checks ([check-no-weakened-tests.sh](../scripts/checks/check-no-weakened-tests.sh), [check-changed-expectations.sh](../scripts/checks/check-changed-expectations.sh), [check-file-boundaries.sh](../scripts/checks/check-file-boundaries.sh)). All must exit `0`.
 2. **Tier 2 Runtime Verification:** Run tests **and** exercise the real product flow (CLI, live HTTP/API, browser/CDP/Playwright, or live integration). For bugs, show the repro fails before and passes after.
 3. **Export Verification Artifacts:** Save real outputs/traces/captures to `.agents/artifacts` (or the task dir), fill `manifest.md` from [templates/verification-artifacts.md](../templates/verification-artifacts.md), and validate with [check-artifacts.sh](../scripts/checks/check-artifacts.sh).
 
